@@ -13,7 +13,7 @@ static class ResultExtensions
 {
     extension<T>(Maybe<T>)
     {
-        public static Maybe<T> Empty => default;
+        public static Maybe<T> Empty => null!;
     }
 }
 

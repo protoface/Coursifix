@@ -1,6 +1,6 @@
 ﻿using Eto.Forms;
 
-namespace Courser.UI;
+namespace Courser.UI.Utils;
 
 internal abstract class Form<TModel> : Form where TModel : ViewModel<TModel>, new()
 {

@@ -1,17 +1,26 @@
 using System.Diagnostics;
 using Courser.Common.Interfaces;
 using Courser.Common.Models;
-using Ical.Net;
-using Ical.Net.CalendarComponents;
 using Microsoft.Extensions.Options;
 
 namespace Courser.Common.Services;
 
-internal sealed class CalCalendarService(IOptions<CourseConfig> courseOptions) : ICalendarService
+internal sealed class CalCalendarService : ICalendarService
 {
-    private CourseConfig CourseConfig => courseOptions.Value;
+    private CourseConfig CourseConfig => _courseOptions.CurrentValue;
     private List<Lecture> _lectures = [];
     private long _lastCalendarUpdate;
+    private bool _forceUpdate;
+    private readonly IOptionsMonitor<CourseConfig> _courseOptions;
+    private readonly IDhbwAppApi _dhbwApi;
+
+    public CalCalendarService(IOptionsMonitor<CourseConfig> courseOptions, IDhbwAppApi dhbwApi)
+    {
+        _courseOptions = courseOptions;
+        _courseOptions.OnChange(_ => _forceUpdate = true);
+        _dhbwApi = dhbwApi;
+    }
+
 
     public Task<Maybe<Lecture>> GetNextEndingLectureAsync()
     {
@@ -21,62 +30,57 @@ internal sealed class CalCalendarService(IOptions<CourseConfig> courseOptions) :
 
     public async Task<Maybe<Lecture[]>> GetLecturesInAsync(DateTimeOffset start, DateTimeOffset end, int maxLectures = 10, bool hasToIncludeLectureEnd = false)
     {
-        if (await UpdateCalendarDataAsync() is { } updateError) return updateError;
-        return _lectures
-            .Where(hasToIncludeLectureEnd
-                ? e => e.Start >= start && e.Start <= end
-                : e => e.Start >= start && e.Start <= end && e.End <= end)
-            .Take(maxLectures).ToArray();
-    }
-
-    private static Lecture ToLecture(CalendarEvent entry) => new()
-    {
-        Name = entry.Summary?.Trim() ?? "unnamed lecture",
-        Start = entry.Start!.Value,
-        End = entry.End!.Value,
-        Rooms = entry.Location?.Replace(" Unterrichtsraum", "") ?? "No room assigned"
-    };
-
-    async Task<Maybe<Lecture>> GetCalendarEvent(Func<Lecture, bool> match)
-    {
-        if (await UpdateCalendarDataAsync() is { } updateError) return updateError;
-        return _lectures.FirstOrDefault(match);
-    }
-
-    async Task<Error?> UpdateCalendarDataAsync()
-    {
-        if (_lastCalendarUpdate != 0 && Stopwatch.GetElapsedTime(_lastCalendarUpdate) < CourseConfig.UpdateInterval) return null;
-        using var client = new HttpClient();
-
-        switch (await GetICalStream())
-        {
-            case Stream calStream:
-                var calData = Calendar.Load(calStream);
-                if (calData is null) return new("Parsing data failed");
-                _lectures = [.. calData.Events.Select(ToLecture)];
-                await calStream.DisposeAsync();
-                break;
-            case Error error:
-                return error;
-        }
-
-        _lastCalendarUpdate = Stopwatch.GetTimestamp();
-        return null;
-    }
-
-    async Task<Result<Stream>> GetICalStream()
-    {
         try
         {
-            using var client = new HttpClient();
-            var httpResponse = await client.GetAsync("https://dhbw.app/ical/" + CourseConfig.Course);
-            if (!httpResponse.IsSuccessStatusCode) return new Error("failed to get calendar data");
-            return await httpResponse.Content.ReadAsStreamAsync();
+            if (await UpdateCalendarDataAsync() is Error updateError) return updateError;
+            return _lectures
+                .Where(hasToIncludeLectureEnd
+                    ? e => e.Start >= start && e.Start <= end
+                    : e => e.Start >= start && e.Start <= end && e.End <= end)
+                .Take(maxLectures).ToArray();
         }
         catch (Exception ex)
         {
-            return new Error("failed to get calendar data", ex);
+            Debug.WriteLine(ex);
+            return new Error(ex);
         }
     }
 
+    public async Task<Maybe<Lecture[]>> GetLecturesMatchingAsync(Func<Lecture, bool> predicate)
+    {
+        try
+        {
+            if (await UpdateCalendarDataAsync() is Error updateError) return updateError;
+            return _lectures.Where(predicate).ToArray();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            return new Error(ex);
+        }
+    }
+
+    private async Task<Maybe<Lecture>> GetCalendarEvent(Func<Lecture, bool> match)
+    {
+        if (await UpdateCalendarDataAsync() is Error updateError) return updateError;
+        return _lectures.FirstOrDefault(match);
+    }
+
+    private async Task<Result> UpdateCalendarDataAsync()
+    {
+        try
+        {
+            if (!_forceUpdate && _lastCalendarUpdate != 0 && Stopwatch.GetElapsedTime(_lastCalendarUpdate) < CourseConfig.UpdateInterval) return new Ok();
+            using var client = new HttpClient();
+
+            _lectures = [.. await _dhbwApi.GetLectures(CourseConfig.Course)];
+
+            _lastCalendarUpdate = Stopwatch.GetTimestamp();
+            return new Ok();
+        }
+        catch (Exception ex)
+        {
+            return new(ex);
+        }
+    }
 }

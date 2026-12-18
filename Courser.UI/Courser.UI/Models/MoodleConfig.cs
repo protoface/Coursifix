@@ -1,4 +1,4 @@
-﻿namespace Courser.UI;
+﻿namespace Courser.UI.Models;
 
 public class MoodleConfig
 {

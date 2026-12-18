@@ -1413,7 +1413,7 @@ table.quizreviewsummary th.cell {
     background: #0a0a0a;
 }
 table.quizreviewsummary td.cell {
-    background: #ea3dff;
+    background: var(--color-light-green);
 }
 #page-mod-quiz-comment .mform fieldset {
     border-bottom: none;
@@ -6701,9 +6701,9 @@ body.path-question-type .fitem .col-form-label.sr-only:not(legend):not([for="id_
     color: var(--color-black);
 }
 .que .formulation {
-    color: #3a3a3a;
-    border-color: #e665ff;
-    background-color: #ec3dff;
+    color: var(--color-black);
+    border-color: #323232;
+    background-color: var(--color-light-gray-200);
 }
 .que .comment {
     color: #5aff5a;

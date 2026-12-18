@@ -1,7 +1,7 @@
 ﻿using Eto;
 using Eto.Forms;
 
-namespace Courser.UI;
+namespace Courser.UI.Controls;
 
 [Handler(typeof(ExtendedWebView.IHandler))]
 public class ExtendedWebView : WebView

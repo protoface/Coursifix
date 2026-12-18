@@ -27,4 +27,19 @@
     <EmbeddedResource Include="style.css" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Update="Views\CalendarForm.CourseLectures.cs">
+      <DependentUpon>CalendarForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Views\CalendarForm.CourseSeries.cs">
+      <DependentUpon>CalendarForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Views\CalendarForm.RoomLectures.cs">
+      <DependentUpon>CalendarForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Views\CalendarForm.ICalendarDataProvider.cs">
+      <DependentUpon>CalendarForm.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
 </Project>

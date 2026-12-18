@@ -1,46 +1,43 @@
 using System;
-using Eto.Forms;
-using Eto.Drawing;
-using Courser.Common.Interfaces;
-using System.Threading.Tasks;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
+using Courser.Common.Interfaces;
 using Courser.Common.Models;
+using Courser.UI.Utils;
+using Eto.Drawing;
+using Eto.Forms;
 using Humanizer;
 using Microsoft.Extensions.Options;
-using System.IO;
-using System.Diagnostics;
-using System.Globalization;
-using Courser.UI.Utils;
 
-namespace Courser.UI;
+namespace Courser.UI.Views;
 
 internal sealed class MainForm : Form<MainForm.MainViewModel>
 {
+    private readonly IOptionsMonitor<CourseConfig> _options;
     private ICalendarService CalendarService { get; }
-    private CourseConfig CourseConfig { get; }
+    private CourseConfig CourseConfig => _options.CurrentValue;
     private Task DataUpdateTask { get; }
 
 
-    public MainForm(ICalendarService calendarService, IOptions<CourseConfig> options)
+    public MainForm(ICalendarService calendarService, IOptionsMonitor<CourseConfig> options)
     {
+        _options = options;
         CalendarService = calendarService;
-        CourseConfig = options.Value;
 
         Model.PropertyChanged += (_, e) =>
         {
             switch (e.PropertyName)
             {
-                case nameof(MainViewModel.TaskbarProgressState):
-                    if (Model.TaskbarProgressState == 0)
-                        Taskbar.SetProgress(TaskbarProgressState.None);
-                    else
-                        Taskbar.SetProgress(TaskbarProgressState.Progress, Model.TaskbarProgressState / 100f);
-                    break;
-                case nameof(MainViewModel.WindowIcon):
-                    Icon = Model.WindowIcon;
+                case nameof(MainViewModel.LectureProgress):
+                    Taskbar.SetProgress(Model.LectureProgress == 0 ? TaskbarProgressState.None : TaskbarProgressState.Progress, Model.LectureProgress);
                     break;
             }
         };
+        this.BindDataContext(e => e.Icon, (MainViewModel m) => m.WindowIcon);
 
         Title = "Courser";
         MinimumSize = new(250, 150);
@@ -52,7 +49,7 @@ internal sealed class MainForm : Form<MainForm.MainViewModel>
             [
                 new Label().Bind(this, e => e.TextBinding, m => m.FormattedTime),
                 null,
-                new Label().Bind(this, e => e.TextBinding, m => m.ElapsedPercent)
+                new Label().Bind(this, e => e.TextBinding, m => m.LectureProgress, e => e.Convert(v => $"{100 * v:F2}%"))
             ]
         );
         layout.Add(new Label().Bind(this, e => e.TextBinding, m => m.Rooms));
@@ -60,7 +57,9 @@ internal sealed class MainForm : Form<MainForm.MainViewModel>
 
         Content = layout;
         Icon = Icons.DiamondIcon;
-        
+
+        Location = new((int)(Screen.WorkingArea.Width - MinimumSize.Width), (int)(Screen.WorkingArea.Height - MinimumSize.Height));
+
         ToolBar = new()
         {
             Items =
@@ -68,11 +67,11 @@ internal sealed class MainForm : Form<MainForm.MainViewModel>
                 PinToolItem(),
                 CalendarToolItem(),
                 MoodleToolItem(),
-                NetworkLoginToolItem(),
+                SettingsToolItem(),
             }
         };
-        
-        if (OpenInCodeToolItem(calendarService) is {} openInCode)
+
+        if (OpenInCodeToolItem(calendarService) is { } openInCode)
             ToolBar.Items.Add(openInCode);
 
         DataUpdateTask = Task.Run(UpdateTask);
@@ -100,42 +99,14 @@ internal sealed class MainForm : Form<MainForm.MainViewModel>
         return openInCode;
     }
 
-    private CheckToolItem PinToolItem() => BuildToolItem<CheckToolItem>("Pin", (_, _) => { }, "darker").Apply(e => e.CheckedChanged += (_, _) => Topmost = e.Checked);
-    private ButtonToolItem CalendarToolItem() => BuildToolItem<ButtonToolItem>("Cal", (_, _) => Services.Get<CalendarForm>().ShowModalAsync(this));
-    private ButtonToolItem MoodleToolItem() => BuildToolItem<ButtonToolItem>("Moodle", (_, _) => Services.Get<MoodleView>().Show());
-
-    private ButtonToolItem? NetworkLoginToolItem() =>
-        BuildToolItem<ButtonToolItem>("Login", (_, _) => _ = LoginToNetwork())
-            .Apply(e => e.Enabled = CourseConfig is { WlanPassword: not null, WlanUserName: not null, LoginUri: not null });
-
-    private T BuildToolItem<T>(string text, EventHandler<EventArgs> action, string? style = null) where T : ToolItem, new()
-    {
-        var item = new T
-        {
-            Text = text,
-            Style = style
-        };
-        item.Click += action;
-        return item;
-    }
-
-    private async static Task LoginToNetwork()
-    {
-        switch (await Services.Get<INetworkLoginService>().Login())
-        {
-            case Ok:
-                MessageBox.Show("Login successful", MessageBoxButtons.OK);
-                break;
-            case Error error:
-                MessageBox.Show($"Login failed\n {error.Message}", MessageBoxButtons.OK, MessageBoxType.Error);
-                break;
-        }
-    }
+    private CheckToolItem PinToolItem() => new(new((s, _) => Topmost = ((CheckCommand)s!).Checked)) { Text = "Pin", Style = "darker" };
+    private ButtonToolItem CalendarToolItem() => new((_, _) => Services.Get<CalendarForm>().ShowModalAsync(this)) { Text = "Cal" };
+    private ButtonToolItem MoodleToolItem() => new((_, _) => Services.Get<MoodleView>().Show()) { Text = "Moodle" };
+    private ButtonToolItem SettingsToolItem() => new((_, _) => Services.Get<SettingsForm>().Show()) { Text = "Setup" };
 
     private async Task UpdateTask()
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
-        int ticker = 0;
         do
         {
             MainViewModel updateModel;
@@ -150,20 +121,19 @@ internal sealed class MainForm : Form<MainForm.MainViewModel>
                         {
                             CourseName = lecture.Name,
                             FormattedTime = ParseRunningLecture(lecture, now),
-                            ElapsedPercent = $"{100 * elapsedLecturePercent:F2}%",
-                            TaskbarProgressState = (int)(elapsedLecturePercent * 100),
+                            LectureProgress = (float)elapsedLecturePercent,
                             WindowIcon = lecture.Icon
                         }
                         : new()
                         {
                             CourseName = $"Next: {lecture.Name}",
                             FormattedTime = ParseUpcomingLecture(lecture, now),
-                            WindowIcon = lecture.Start.DayOfYear != now.DayOfYear
+                            WindowIcon = lecture.Start.LocalDateTime.DayOfYear == now.LocalDateTime.DayOfYear
                                 ? lecture.Icon
                                 : Icons.DiamondIcon
                         };
 
-                    updateModel.Rooms = lecture.Rooms;
+                    updateModel.Rooms = lecture.RoomsJoined;
                     break;
                 case Error error:
                     updateModel = new() { CourseName = error.Message };
@@ -173,30 +143,29 @@ internal sealed class MainForm : Form<MainForm.MainViewModel>
                     break;
             }
 
-            await Utils.UI.InvokeAsync(() => Model.Update(updateModel));
-            ticker++;
+            Utils.UI.AsyncInvoke(() => Model.Update(updateModel));
+            // ticker++;
 
         } while (await timer.WaitForNextTickAsync());
         return;
 
 
-        string ParseRunningLecture(Lecture lecture, DateTimeOffset compareDate) => ticker % 4 >= 2
+        string ParseRunningLecture(Lecture lecture, DateTimeOffset compareDate) => compareDate.TimeOfDay.TotalSeconds % 4 >= 2
             ? $"Ende: {lecture.End.LocalDateTime:t}"
             : $"noch {(lecture.End.LocalDateTime - compareDate).Humanize(precision: 2, minUnit: TimeUnit.Second)}";
 
-        string ParseUpcomingLecture(Lecture lecture, DateTimeOffset compareDate) => ticker % 4 >= 2
+        string ParseUpcomingLecture(Lecture lecture, DateTimeOffset compareDate) => compareDate.TimeOfDay.TotalSeconds % 4 >= 2
             ? lecture.Start.Humanize(dateToCompareAgainst: compareDate.LocalDateTime)
-            : "Start: " + lecture.Start.ToString(lecture.Start.Date == compareDate.Date ? "t" : "g", CultureInfo.CurrentCulture);
+            : "Start: " + lecture.Start.LocalDateTime.ToString(lecture.Start.Date == compareDate.Date ? "t" : "g", CultureInfo.CurrentCulture);
     }
 
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
     internal class MainViewModel : ViewModel<MainViewModel>
     {
         public string? CourseName { get; set => SetAndRaise(ref field, value); }
         public string? FormattedTime { get; set => SetAndRaise(ref field, value); }
-        public string? ElapsedPercent { get; set => SetAndRaise(ref field, value); }
         public string? Rooms { get; set => SetAndRaise(ref field, value); }
-
-        public int TaskbarProgressState { get; set => SetAndRaise(ref field, value); }
+        public float LectureProgress { get; set => SetAndRaise(ref field, value); }
         public Icon WindowIcon { get; set => SetAndRaise(ref field, value); } = Icons.ErrorIcon;
     }
 

@@ -15,8 +15,8 @@ public static class ServiceCollectionExtensions
         {
             serviceCollection.AddSingleton<ICalendarService, CalCalendarService>();
             serviceCollection.AddTransient<INetworkLoginService, NetworkLoginService>();
-            serviceCollection.AddHttpClient();
-            serviceCollection.AddOptions<CourseConfig>().Bind(config);
+            serviceCollection.AddHttpClient<IDhbwAppApi, DhbwAppApi>();
+            serviceCollection.AddOptions<CourseConfig>().Bind(config).ValidateOnStart();
             return serviceCollection;
         }
     }

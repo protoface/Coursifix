@@ -81,7 +81,7 @@ internal class ConsoleWorker(ICalendarService calendarService) : IHostedService
                             ? $"Ende: {lecture.End.LocalDateTime:t}"
                             : $"noch {(lecture.End.LocalDateTime - now).Humanize()}",
                         Math.Round(100 * (now - lecture.Start) / (lecture.End - lecture.Start), 2));
-                    return CreateLecturePanel((isUpcoming ? "Next: " : "") + lecture.Name, lecture.Rooms, timeString);
+                    return CreateLecturePanel((isUpcoming ? "Next: " : "") + lecture.Name, string.Join(", ", lecture.Rooms), timeString);
                 }
         }
     }

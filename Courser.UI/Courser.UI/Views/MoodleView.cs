@@ -2,11 +2,14 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Courser.Common.Models;
+using Courser.UI.Controls;
+using Courser.UI.Models;
 using Eto.Forms;
 using Microsoft.Extensions.Options;
 
-namespace Courser.UI;
+namespace Courser.UI.Views;
 
 public class MoodleView : Form
 {
@@ -42,7 +45,9 @@ public class MoodleView : Form
                                                 {prop: 'organization', value: '{{MoodleConfig.Organization}}'}
                                             ].map(e => document.getElementById(e.prop).value = e.value);
                                             if(document.getElementsByClassName('message-box error').length === 0) {
-                                                document.getElementById('submit_button').click();
+                                                const submit_button = document.getElementById('submit_button');
+                                                submit_button.click();
+                                                submit_button.disabled = true;
                                             }
                                             window.courserLogin = true;
                                             """;
@@ -106,7 +111,7 @@ public class MoodleView : Form
                 }
             }
         };
-        _tabControl.SelectedIndexChanged += (_, _) => Title = _tabControl.SelectedPage.Text;
+        _tabControl.SelectedIndexChanged += (_, _) => Title = _tabControl.SelectedPage?.Text ?? "Coursifix Moodle";
         return _tabControl;
     }
 
@@ -149,53 +154,21 @@ public class MoodleView : Form
             };
         }
 
-        private ButtonMenuItem DetachContextItem()
+        private ButtonMenuItem DetachContextItem() => new((_, _) =>
         {
-            var item = new ButtonMenuItem()
-            {
-                Text = "Detach"
-            };
-            item.Click += (_, _) => new MoodleView(Host, this).Show();
-            return item;
-        }
+            ((TabControl)Parent).Pages.Remove(this);
+            new MoodleView(Host, this).Show();
+        }) { Text = "Detach" };
 
-        private ButtonMenuItem CloseContextItem()
+        private ButtonMenuItem CloseContextItem() => new((_, _) => Detach()) { Text = "Close" };
+
+        private ButtonMenuItem CloseOthersContextItem() => new((_, _) =>
         {
-            var item = new ButtonMenuItem()
-            {
-                Text = "Close"
-            };
-            item.Click += (_, _) => Detach();
-            return item;
-        }
+            foreach (var page in ((TabControl)Parent).Pages.Where(e => e != this).ToArray())
+                page.Detach();
+        }) { Text = "Close others" };
 
-        private ButtonMenuItem CloseOthersContextItem()
-        {
-            var item = new ButtonMenuItem()
-            {
-                Text = "Close others"
-            };
-            item.Click += (_, _) =>
-            {
-                var pages = ((TabControl)Parent).Pages.ToArray();
-                foreach (var page in pages)
-                {
-                    if (page != this) page.Detach();
-                }
-
-            };
-            return item;
-        }
-
-        private ButtonMenuItem DownloadsContextItem()
-        {
-            var item = new ButtonMenuItem()
-            {
-                Text = "Downloads"
-            };
-            item.Click += (_, _) => _webView.IsDownloadsDialogOpen ^= true;
-            return item;
-        }
+        private ButtonMenuItem DownloadsContextItem() => new((_, _) => _webView.IsDownloadsDialogOpen ^= true) { Text = "Downloads" };
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
@@ -213,31 +186,8 @@ public class MoodleView : Form
     {
         ExtendedWebView webView = new() { Url = uri, TabStop = false };
 
-        webView.DocumentLoading += async (_, e) =>
-        {
-            if (e.Uri.Host != MoodleConfig.MoodleHost) // Don't do anything if we're not in moodle
-                return;
-
-            await webView.ExecuteScriptAsync(e.Uri.AbsolutePath switch
-            {
-                LoginTypeSelectPath => LoginSelectScript,
-                LoginPath => LoginAutofillScript,
-                _ => CssInjectScript
-            });
-        };
-
-        webView.DocumentLoaded += async (_, e) =>
-        {
-            if (e.Uri.Host != MoodleConfig.MoodleHost) // Don't do anything if we're not in moodle
-                return;
-
-            await webView.ExecuteScriptAsync(e.Uri.AbsolutePath switch
-            {
-                LoginTypeSelectPath => LoginSelectScript,
-                LoginPath => LoginAutofillScript,
-                _ => CssInjectScript
-            });
-        };
+        webView.DocumentLoading += async (_, e) => await HandleDocumentLoad(e.Uri);
+        webView.DocumentLoaded += async (_, e) => await HandleDocumentLoad(e.Uri);
 
         webView.OpenNewWindow += (_, e) =>
         {
@@ -250,5 +200,20 @@ public class MoodleView : Form
         };
 
         return webView;
+
+        async Task HandleDocumentLoad(Uri loadedDocUri)
+        {
+            if (loadedDocUri.Host != MoodleConfig.MoodleHost) // Don't do anything if we're not in moodle
+                return;
+
+            await webView.ExecuteScriptAsync(loadedDocUri.AbsolutePath switch
+            {
+                LoginTypeSelectPath => LoginSelectScript,
+                LoginPath when UserConfig is { WlanPassword: not null, WlanUserName: not null, LoginUri: not null } => LoginAutofillScript,
+                LoginPath => "alert('Incomplete configuration: WlanPassword, WlanUserName and LoginUri required')",
+                _ => CssInjectScript
+            });
+        }
     }
+
 }

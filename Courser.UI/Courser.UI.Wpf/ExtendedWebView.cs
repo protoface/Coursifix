@@ -4,7 +4,7 @@ using Eto.Wpf.Forms.Controls;
 
 namespace Courser.UI.Wpf;
 
-public class ExtendedWebView : WebView2Handler, Courser.UI.ExtendedWebView.IHandler
+public class ExtendedWebView : WebView2Handler, Controls.ExtendedWebView.IHandler
 {
     private static readonly string CourserVersion = "Courser/" + (typeof(EntryPoint).Assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version ?? "0.0.1");
 
