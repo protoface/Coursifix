@@ -17,7 +17,16 @@ internal sealed partial class CalendarForm : Dialog
     private readonly CancellationTokenSource _cancellationTokenSource = new();
     private ICalendarDataProvider DataProvider { get; }
 
-    private readonly StackLayout _stackLayout;
+    private StackLayout LectureStack => field ??= new()
+    {
+        HorizontalContentAlignment = HorizontalAlignment.Stretch
+    };
+    
+    private Scrollable LectureScrollContainer => field ??= new()
+    {
+        Style = "no-horizontal",
+        Content = LectureStack
+    };
 
     public CalendarForm(ICalendarDataProvider dataProvider)
     {
@@ -28,21 +37,10 @@ internal sealed partial class CalendarForm : Dialog
         ShowInTaskbar = true;
 
         Size = new(250, 400);
-        Content = new StackLayout(
-            new Scrollable
-            {
-                Style = "no-horizontal",
-                Border = BorderType.None,
-                Content = _stackLayout = new()
-                {
-                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Padding = new(0, 5, 0, 0),
-                }
-            },
-            new StackLayoutItem(new Panel(), expand: true), // fill empty space
+        Content = new TableLayout(
+            TableRow.Scaled(LectureScrollContainer),
             new Button(LoadMoreEntries) { Text = "Load more" }
-        ) { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-
+        ) { Padding = new(0, 5, 0, 0) };
     }
 
     protected override void OnOwnerChanged(EventArgs e)
@@ -89,11 +87,11 @@ internal sealed partial class CalendarForm : Dialog
 
         Utils.UI.Invoke(() =>
         {
-            _stackLayout.SuspendLayout();
-            _stackLayout.Items.Clear();
+            LectureStack.SuspendLayout();
+            LectureStack.Items.Clear();
             foreach (var item in lectureStack)
-                _stackLayout.Items.Add(item);
-            _stackLayout.ResumeLayout();
+                LectureStack.Items.Add(item);
+            LectureStack.ResumeLayout();
         });
     }
 
