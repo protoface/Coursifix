@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <StartProject>Courser.UI.Platform.Wpf</StartProject>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Humanizer.Core.de"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Eto.Forms" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Courser.Common\Courser.Common.csproj"/>
+        <ProjectReference Include="..\Courser.UI.Common\Courser.UI.Common.csproj"/>
+
+        <EmbeddedResource Include="Icons\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Models\"/>
+    </ItemGroup>
+
+</Project>

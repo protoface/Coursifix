@@ -1,0 +1,1 @@
+﻿global using static Courser.Common.Models.ResultExtensions;

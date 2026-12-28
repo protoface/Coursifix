@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetPlatformIdentifier>windows</TargetPlatformIdentifier>
+        <ApplicationIcon>../../Courser.UI.Host/Icons/icon-file.ico</ApplicationIcon>
+        <AssemblyName>Coursifix</AssemblyName>
+        <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+        <PublishSingleFile>true</PublishSingleFile>
+        <SelfContained>false</SelfContained>
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <TieredCompilation>true</TieredCompilation>
+        <TieredCompilationQuickJit>true</TieredCompilationQuickJit>
+        <TieredCompilationQuickJitForLoops>true</TieredCompilationQuickJitForLoops>
+        <TieredPGO>true</TieredPGO>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Courser.UI.Common\Courser.UI.Common.csproj"/>
+        <ProjectReference Include="..\..\Courser.UI.Host\Courser.UI.Host.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Eto.Platform.Wpf" />
+        <PackageReference Include="Microsoft.Web.WebView2"/>
+    </ItemGroup>
+
+</Project>

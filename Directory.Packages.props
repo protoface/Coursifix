@@ -1,0 +1,27 @@
+﻿<Project>
+  <PropertyGroup>
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
+    <EtoVersion>2.13.0</EtoVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="MoeDotKawayi.Pillar.Demystifier" Version="0.4.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="Eto.Forms" Version="$(EtoVersion)" />
+    <PackageVersion Include="Eto.Platform.Wpf" Version="$(EtoVersion)" />
+    <PackageVersion Include="Eto.Platform.Gtk" Version="$(EtoVersion)" />
+    <PackageVersion Include="Eto.Platform.Mac64" Version="$(EtoVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageVersion Include="GitVersion.MsBuild" Version="7.0.2" />
+    <PackageVersion Include="Humanizer.Core.de" Version="3.0.10" />
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+</Project>

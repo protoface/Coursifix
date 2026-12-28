@@ -1,0 +1,33 @@
+﻿<Project>
+
+    <ItemGroup>
+        <ExtensionDevReference Include="..\..\Extensions\*\*.csproj" />
+    </ItemGroup>
+
+    <Target Name="CopyExtensions" AfterTargets="Build" Inputs="@(ExtensionDevReference)" Outputs="@(ExtensionDevReference->'$(OutDir)\extensions')">
+        <MSBuild Projects="@(ExtensionDevReference)" BuildInParallel="true" Properties="Configuration=$(Configuration)" ContinueOnError="false">
+            <Output TaskParameter="TargetOutputs" ItemName="_ExtensionBuildOutput" />
+        </MSBuild>
+
+        <ItemGroup>
+            <_ExtensionFiles Include="@(_ExtensionBuildOutput);@(_ExtensionBuildOutput->'%(RootDir)%(Directory)%(Filename).pdb')" />
+        </ItemGroup>
+
+        <Message Text="Extension files: @(_ExtensionFiles)" Importance="high" />
+
+        <Copy SourceFiles="@(_ExtensionFiles)"
+              OverwriteReadOnlyFiles="true"
+              DestinationFolder="$(OutDir)\extensions">
+        </Copy>
+
+    </Target>
+
+    <Target Name="CopyExtensionToPublish" AfterTargets="Publish">
+        <Message Text="Publishing: @(_ExtensionFiles)" Importance="high" />
+
+        <Copy SourceFiles="@(_ExtensionFiles)"
+              OverwriteReadOnlyFiles="true"
+              DestinationFolder="$(OutDir)\publish\extensions" />
+
+    </Target>
+</Project>

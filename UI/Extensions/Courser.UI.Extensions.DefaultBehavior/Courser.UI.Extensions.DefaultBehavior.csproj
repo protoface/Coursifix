@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="Eto.Forms"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Courser.Common\Courser.Common.csproj"/>
+        <ProjectReference Include="..\..\Courser.UI.Common\Courser.UI.Common.csproj"/>
+    </ItemGroup>
+
+</Project>

@@ -1,9 +1,20 @@
 <Solution>
-  <Folder Name="/Courser.UI/">
-    <Project Path="Courser.UI/Courser.UI.Gtk/Courser.UI.Gtk.csproj" />
-    <Project Path="Courser.UI/Courser.UI.Mac/Courser.UI.Mac.csproj" />
-    <Project Path="Courser.UI/Courser.UI.Wpf/Courser.UI.Wpf.csproj" />
-    <Project Path="Courser.UI/Courser.UI/Courser.UI.csproj" />
+  <Folder Name="/UI/">
+    <Project Path="UI/Courser.UI.Common/Courser.UI.Common.csproj" />
+    <Project Path="UI/Courser.UI.Host/Courser.UI.Host.csproj">
+      <BuildDependency Project="UI/Extensions/Courser.UI.Extensions.DefaultBehavior/Courser.UI.Extensions.DefaultBehavior.csproj" />
+      <BuildDependency Project="UI/Extensions/Courser.UI.Extensions.MoodleIntegration/Courser.UI.Extensions.MoodleIntegration.csproj" />
+    </Project>
+  </Folder>
+  <Folder Name="/UI/Extensions/">
+    <Project Path="UI/Extensions/Courser.UI.Extensions.DefaultBehavior/Courser.UI.Extensions.DefaultBehavior.csproj" />
+    <Project Path="UI/Extensions/Courser.UI.Extensions.MoodleIntegration/Courser.UI.Extensions.MoodleIntegration.csproj" />
+  </Folder>
+  <Folder Name="/UI/Platform/">
+    <File Path="UI/Platform/Directory.Build.targets" />
+    <Project Path="UI/Platform/Courser.UI.Platform.Gtk/Courser.UI.Platform.Gtk.csproj" />
+    <Project Path="UI/Platform/Courser.UI.Platform.Mac/Courser.UI.Platform.Mac.csproj" />
+    <Project Path="UI/Platform/Courser.UI.Platform.Wpf/Courser.UI.Platform.Wpf.csproj" />
   </Folder>
   <Project Path="Courser.Common/Courser.Common.csproj" />
   <Project Path="Courser/Courser.csproj" />

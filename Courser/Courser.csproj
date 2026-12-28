@@ -1,23 +1,22 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>preview</LangVersion>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <LangVersion>preview</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Humanizer" Version="3.0.10" />
-    <PackageReference Include="Humanizer.Core.de" Version="3.0.10" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-    <PackageReference Include="MoeDotKawayi.Pillar.Demystifier" Version="0.4.1" />
-    <PackageReference Include="Spectre.Console" Version="0.57.2" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Humanizer.Core.de"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="MoeDotKawayi.Pillar.Demystifier"/>
+        <PackageReference Include="Spectre.Console"/>
+    </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Courser.Common\Courser.Common.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Courser.Common\Courser.Common.csproj"/>
+    </ItemGroup>
 
 </Project>

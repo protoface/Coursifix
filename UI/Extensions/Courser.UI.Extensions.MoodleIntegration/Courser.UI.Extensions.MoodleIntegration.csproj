@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+
+        <Test>something</Test>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Eto.Forms"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Courser.Common\Courser.Common.csproj"/>
+        <ProjectReference Include="..\..\Courser.UI.Common\Courser.UI.Common.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="style.css" LogicalName="moodle-dark-mode.css"/>
+    </ItemGroup>
+
+</Project>

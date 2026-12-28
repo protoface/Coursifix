@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RuntimeIdentifiers>osx-x64;osx-arm64</RuntimeIdentifiers>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Courser.UI.Common\Courser.UI.Common.csproj"/>
+        <ProjectReference Include="..\..\Courser.UI.Host\Courser.UI.Host.csproj"/>
+
+        <Content Include="Icon.icns">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Eto.Platform.Mac64"/>
+    </ItemGroup>
+
+</Project>

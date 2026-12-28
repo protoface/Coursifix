@@ -1,23 +1,23 @@
 using System.Diagnostics;
 using Courser.Common.Interfaces;
 using Courser.Common.Models;
-using Microsoft.Extensions.Options;
 
 namespace Courser.Common.Services;
 
 internal sealed class CalCalendarService : ICalendarService
 {
-    private CourseConfig CourseConfig => _courseOptions.CurrentValue;
     private List<Lecture> _lectures = [];
     private long _lastCalendarUpdate;
     private bool _forceUpdate;
-    private readonly IOptionsMonitor<CourseConfig> _courseOptions;
+    private readonly CourseConfig _courseOptions;
+    private readonly GeneralConfig _generalConfig;
     private readonly IDhbwAppApi _dhbwApi;
 
-    public CalCalendarService(IOptionsMonitor<CourseConfig> courseOptions, IDhbwAppApi dhbwApi)
+    public CalCalendarService(CourseConfig courseOptions, GeneralConfig generalConfig, IDhbwAppApi dhbwApi)
     {
         _courseOptions = courseOptions;
-        _courseOptions.OnChange(_ => _forceUpdate = true);
+        _generalConfig = generalConfig;
+        _courseOptions.OnChange(e => e.Course, _ => _forceUpdate = true);
         _dhbwApi = dhbwApi;
     }
 
@@ -70,17 +70,23 @@ internal sealed class CalCalendarService : ICalendarService
     {
         try
         {
-            if (!_forceUpdate && _lastCalendarUpdate != 0 && Stopwatch.GetElapsedTime(_lastCalendarUpdate) < CourseConfig.UpdateInterval) return new Ok();
-            using var client = new HttpClient();
+            if (!_forceUpdate && _lastCalendarUpdate != 0 && Stopwatch.GetElapsedTime(_lastCalendarUpdate) < _generalConfig.DataCacheTimeout) return new Ok();
 
-            _lectures = [.. await _dhbwApi.GetLectures(CourseConfig.Course)];
-
-            _lastCalendarUpdate = Stopwatch.GetTimestamp();
-            return new Ok();
+            switch (await _dhbwApi.GetLectures(_courseOptions.Course))
+            {
+                case Lecture[] lectures:
+                    _lectures = [.. lectures];
+                    _lastCalendarUpdate = Stopwatch.GetTimestamp();
+                    break;
+                case Error error:
+                    return error;
+            }
         }
         catch (Exception ex)
         {
             return new(ex);
         }
+
+        return new Ok();
     }
 }
